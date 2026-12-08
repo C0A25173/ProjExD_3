@@ -7,7 +7,7 @@ import pygame as pg
 
 WIDTH = 1100  # ゲームウィンドウの幅
 HEIGHT = 650  # ゲームウィンドウの高さ
-NUM_OF_BOMBS = 5 # 爆弾の数
+NUM_OF_BOMBS = 5  # 爆弾の数
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -167,6 +167,31 @@ class Score:
         screen.blit(self.img, self.rct)
 
 
+class Explosion:
+    """
+    爆弾が撃ち落とされたときの爆発エフェクトに関するクラス
+    """
+    def __init__(self, bomb: "Bomb"):
+        """
+        爆発画像Surfaceのリストを生成し，爆発した爆弾の位置に配置する
+        引数 bomb：爆発した爆弾（Bombインスタンス）
+        """
+        img = pg.image.load("fig/explosion.gif")  # 画像がpngの場合は.pngに変更
+        self.imgs = [img, pg.transform.flip(img, True, True)]  # 元画像と上下左右反転した画像
+        self.rct = self.imgs[0].get_rect()
+        self.rct.center = bomb.rct.center
+        self.life = 30  # 爆発時間
+
+    def update(self, screen: pg.Surface):
+        """
+        爆発時間を1減算し，残っていれば画像を交互に切り替えて表示する
+        引数 screen：画面Surface
+        """
+        self.life -= 1
+        if self.life > 0:
+            screen.blit(self.imgs[self.life // 10 % 2], self.rct)
+
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
@@ -174,6 +199,7 @@ def main():
     bird = Bird((300, 200))
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beams = []  # 複数のBeamインスタンスを扱うためのリスト
+    explosions = []  # Explosionインスタンス用のリスト
     score = Score()
     clock = pg.time.Clock()
     tmr = 0
@@ -201,7 +227,8 @@ def main():
             for j in range(len(beams)):
                 if bombs[i] is not None and beams[j] is not None:
                     if beams[j].rct.colliderect(bombs[i].rct):
-                        # ビームが爆弾に当たったら，両方消滅させ，こうかとんが喜ぶ
+                        # ビームが爆弾に当たったら，爆発させ，両方消滅させ，こうかとんが喜ぶ
+                        explosions.append(Explosion(bombs[i]))
                         beams[j] = None
                         bombs[i] = None
                         bird.change_img(6, screen)
@@ -210,6 +237,8 @@ def main():
         beams = [beam for beam in beams if beam is not None]
         # 画面の範囲外に出たビームをリストから削除する
         beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]
+        # 爆発時間が残っているExplosionだけのリストにする
+        explosions = [exp for exp in explosions if exp.life > 0]
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
@@ -217,6 +246,8 @@ def main():
             beam.update(screen)
         for bomb in bombs:
             bomb.update(screen)
+        for exp in explosions:
+            exp.update(screen)
         score.update(screen)
         pg.display.update()
         tmr += 1
