@@ -197,6 +197,34 @@ class Explosion:
             screen.blit(self.imgs[self.life // 10 % 2], self.rct)
 
 
+class Timer:
+    """
+    ゲーム開始からの経過時間（秒）を画面左上に表示するクラス
+    """
+    def __init__(self):
+        """
+        フォント，文字色，開始時刻を設定し，文字列Surfaceを生成する
+        """
+        self.fonto = pg.font.Font(None, 50)
+        self.color = (0, 0, 0)  # 黒
+        self.start = time.time()
+        self.sec = 0
+        self.img = self.fonto.render(f"Time: {self.sec}", 0, self.color)
+        self.rct = self.img.get_rect()
+        self.rct.center = 100, 50  # 画面左上
+
+    def update(self, screen: pg.Surface):
+        """
+        経過時間を更新し，文字列Surfaceを画面に転送する
+        引数 screen：画面Surface
+        """
+        self.sec = int(time.time() - self.start)
+        self.img = self.fonto.render(f"Time: {self.sec}", 0, self.color)
+        self.rct = self.img.get_rect()
+        self.rct.center = 100, 50
+        screen.blit(self.img, self.rct)
+
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
@@ -206,6 +234,7 @@ def main():
     beams = []  # 複数のBeamインスタンスを扱うためのリスト
     explosions = []  # Explosionインスタンス用のリスト
     score = Score()
+    timer = Timer()
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -254,6 +283,17 @@ def main():
         for exp in explosions:
             exp.update(screen)
         score.update(screen)
+        timer.update(screen)
+
+        if len(bombs) == 0:
+            # 爆弾をすべて打ち落としたらゲームクリア
+            fonto = pg.font.Font(None, 80)
+            txt = fonto.render("Game Clear!", True, (255, 255, 0))
+            screen.blit(txt, [WIDTH//2-170, HEIGHT//2])
+            pg.display.update()
+            time.sleep(2)
+            return
+
         pg.display.update()
         tmr += 1
         clock.tick(50)
