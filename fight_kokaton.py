@@ -236,7 +236,6 @@ def main():
     score = Score()
     timer = Timer()
     clock = pg.time.Clock()
-    tmr = 0
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT:
@@ -295,7 +294,6 @@ def main():
             return
 
         pg.display.update()
-        tmr += 1
         clock.tick(50)
 
 
